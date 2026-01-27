@@ -121,6 +121,13 @@ type Config struct {
 	LogLevel             LogLevel
 	BlockCacheSize       uint64
 	MaxOpenSSTables      uint64
+
+	// If set to true, logs will be written to file. Default is true.
+	LogToFile bool
+
+	// Size in bytes, at which the log file will be truncated.
+	// Default value is 24MB (24 * 1024 * 1024).
+	LogTruncationAt uint64
 }
 
 // ColumnFamilyConfig is the configuration for a column family.
@@ -225,6 +232,8 @@ func DefaultConfig() Config {
 		LogLevel:             LogInfo,
 		BlockCacheSize:       64 * 1024 * 1024,
 		MaxOpenSSTables:      256,
+		LogToFile:            true,
+		LogTruncationAt:      24 * (1024 * 1024),
 	}
 }
 
@@ -258,6 +267,8 @@ func DefaultColumnFamilyConfig() ColumnFamilyConfig {
 // Open opens a TidesDB instance with the given configuration.
 func Open(config Config) (*TidesDB, error) {
 	cPath := C.CString(config.DBPath)
+	logToFile := map[bool]int{false: 0, true: 1}[config.LogToFile]
+
 	defer C.free(unsafe.Pointer(cPath))
 
 	cConfig := C.tidesdb_config_t{
@@ -267,6 +278,8 @@ func Open(config Config) (*TidesDB, error) {
 		log_level:              C.tidesdb_log_level_t(config.LogLevel),
 		block_cache_size:       C.size_t(config.BlockCacheSize),
 		max_open_sstables:      C.size_t(config.MaxOpenSSTables),
+		log_to_file:            C.int(logToFile),
+		log_truncation_at:      C.size_t(config.LogTruncationAt),
 	}
 
 	var db *C.tidesdb_t
