@@ -15,7 +15,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 #include <stdint.h>
-#include <tidesdb/db.h>
+#include "include/db.h"
 #include "_cgo_export.h"
 
 int commit_hook_bridge(const tidesdb_commit_op_t *ops, int num_ops,

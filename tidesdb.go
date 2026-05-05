@@ -17,13 +17,12 @@
 package tidesdb_go
 
 /*
-#cgo LDFLAGS: -ltidesdb
-#cgo darwin CFLAGS: -I/opt/homebrew/include
-#cgo darwin LDFLAGS: -L/opt/homebrew/lib -L/usr/local/lib -Wl,-rpath,/usr/local/lib
-#cgo linux LDFLAGS: -lpthread -lm
-#cgo windows CFLAGS: -I/mingw64/include
-#cgo windows LDFLAGS: -L/mingw64/lib -lws2_32 -lbcrypt -lzstd -llz4 -lsnappy
-#include <tidesdb/db.h>
+#cgo CFLAGS: -I${SRCDIR}/include
+#cgo darwin LDFLAGS: -L${SRCDIR}/internal/libs/macos -L/opt/homebrew/lib -L/usr/local/lib -Wl,-rpath,/usr/local/lib -ltidesdb -lm -llz4 -lsnappy -lzstd
+#cgo linux LDFLAGS: -L${SRCDIR}/internal/libs/linux_amd64 -ltidesdb
+#cgo linux LDFLAGS: -lpthread -lm -llz4 -lsnappy -lzstd
+#cgo windows LDFLAGS: -L${SRCDIR}/internal/libs/windows -L/mingw64/lib -lws2_32 -lbcrypt -ltidesdb -lm -llz4 -lsnappy -lzstd
+#include "db.h"
 #include <stdlib.h>
 #include <string.h>
 */
@@ -225,32 +224,32 @@ type Config struct {
 
 // ColumnFamilyConfig is the configuration for a column family.
 type ColumnFamilyConfig struct {
-	Name                        string
-	WriteBufferSize             uint64
-	LevelSizeRatio              uint64
-	MinLevels                   int
-	DividingLevelOffset         int
-	KlogValueThreshold          uint64
-	CompressionAlgorithm        CompressionAlgorithm
-	EnableBloomFilter           bool
-	BloomFPR                    float64
-	EnableBlockIndexes          bool
-	IndexSampleRatio            int
-	BlockIndexPrefixLen         int
-	SyncMode                    SyncMode
-	SyncIntervalUs              uint64
-	ComparatorName              string
-	SkipListMaxLevel            int
-	SkipListProbability         float32
-	DefaultIsolationLevel       IsolationLevel
-	MinDiskSpace                uint64
-	L1FileCountTrigger          int
-	L0QueueStallThreshold       int
-	TombstoneDensityTrigger     float64
-	TombstoneDensityMinEntries  uint64
-	UseBtree                    int
-	ObjectLazyCompaction        int
-	ObjectPrefetchCompaction    int
+	Name                       string
+	WriteBufferSize            uint64
+	LevelSizeRatio             uint64
+	MinLevels                  int
+	DividingLevelOffset        int
+	KlogValueThreshold         uint64
+	CompressionAlgorithm       CompressionAlgorithm
+	EnableBloomFilter          bool
+	BloomFPR                   float64
+	EnableBlockIndexes         bool
+	IndexSampleRatio           int
+	BlockIndexPrefixLen        int
+	SyncMode                   SyncMode
+	SyncIntervalUs             uint64
+	ComparatorName             string
+	SkipListMaxLevel           int
+	SkipListProbability        float32
+	DefaultIsolationLevel      IsolationLevel
+	MinDiskSpace               uint64
+	L1FileCountTrigger         int
+	L0QueueStallThreshold      int
+	TombstoneDensityTrigger    float64
+	TombstoneDensityMinEntries uint64
+	UseBtree                   int
+	ObjectLazyCompaction       int
+	ObjectPrefetchCompaction   int
 }
 
 // Stats is statistics about a column family.
@@ -291,37 +290,37 @@ type CacheStats struct {
 
 // DbStats is aggregate statistics across the entire database instance.
 type DbStats struct {
-	NumColumnFamilies       int
-	TotalMemory             uint64
-	AvailableMemory         uint64
-	ResolvedMemoryLimit     uint64
-	MemoryPressureLevel     int
-	FlushPendingCount       int
-	TotalMemtableBytes      int64
-	TotalImmutableCount     int
-	TotalSstableCount       int
-	TotalDataSizeBytes      uint64
-	NumOpenSstables         int
-	GlobalSeq               uint64
-	TxnMemoryBytes          int64
-	CompactionQueueSize     uint64
-	FlushQueueSize          uint64
-	UnifiedMemtableEnabled  bool
-	UnifiedMemtableBytes    int64
-	UnifiedImmutableCount   int
-	UnifiedIsFlushing       bool
-	UnifiedNextCFIndex      uint32
-	UnifiedWalGeneration    uint64
-	ObjectStoreEnabled      bool
-	ObjectStoreConnector    string
-	LocalCacheBytesUsed     uint64
-	LocalCacheBytesMax      uint64
-	LocalCacheNumFiles      int
-	LastUploadedGeneration  uint64
-	UploadQueueDepth        uint64
-	TotalUploads            uint64
-	TotalUploadFailures     uint64
-	ReplicaMode             bool
+	NumColumnFamilies      int
+	TotalMemory            uint64
+	AvailableMemory        uint64
+	ResolvedMemoryLimit    uint64
+	MemoryPressureLevel    int
+	FlushPendingCount      int
+	TotalMemtableBytes     int64
+	TotalImmutableCount    int
+	TotalSstableCount      int
+	TotalDataSizeBytes     uint64
+	NumOpenSstables        int
+	GlobalSeq              uint64
+	TxnMemoryBytes         int64
+	CompactionQueueSize    uint64
+	FlushQueueSize         uint64
+	UnifiedMemtableEnabled bool
+	UnifiedMemtableBytes   int64
+	UnifiedImmutableCount  int
+	UnifiedIsFlushing      bool
+	UnifiedNextCFIndex     uint32
+	UnifiedWalGeneration   uint64
+	ObjectStoreEnabled     bool
+	ObjectStoreConnector   string
+	LocalCacheBytesUsed    uint64
+	LocalCacheBytesMax     uint64
+	LocalCacheNumFiles     int
+	LastUploadedGeneration uint64
+	UploadQueueDepth       uint64
+	TotalUploads           uint64
+	TotalUploadFailures    uint64
+	ReplicaMode            bool
 }
 
 // errorFromCode converts a C error code to a GO error.
@@ -903,14 +902,14 @@ func (db *TidesDB) GetDbStats() (*DbStats, error) {
 		UnifiedIsFlushing:      cStats.unified_is_flushing != 0,
 		UnifiedNextCFIndex:     uint32(cStats.unified_next_cf_index),
 		UnifiedWalGeneration:   uint64(cStats.unified_wal_generation),
-		ObjectStoreEnabled: cStats.object_store_enabled != 0,
+		ObjectStoreEnabled:     cStats.object_store_enabled != 0,
 		ObjectStoreConnector: func() string {
 			if cStats.object_store_connector != nil {
 				return C.GoString(cStats.object_store_connector)
 			}
 			return ""
 		}(),
-		LocalCacheBytesUsed: uint64(cStats.local_cache_bytes_used),
+		LocalCacheBytesUsed:    uint64(cStats.local_cache_bytes_used),
 		LocalCacheBytesMax:     uint64(cStats.local_cache_bytes_max),
 		LocalCacheNumFiles:     int(cStats.local_cache_num_files),
 		LastUploadedGeneration: uint64(cStats.last_uploaded_generation),

@@ -18,7 +18,7 @@ package tidesdb_go
 
 /*
 #include <stdint.h>
-#include <tidesdb/db.h>
+#include "include/db.h"
 extern int set_commit_hook_bridge(tidesdb_column_family_t *cf, uintptr_t ctx);
 */
 import "C"
